@@ -2,10 +2,12 @@
 
 import { useMemo, useState, useRef } from 'react';
 import { Tree, TreeApi } from 'react-arborist';
+import { useQueryClient } from '@tanstack/react-query';
 import { TreeNodeRenderer } from './TreeNodeRenderer';
 import { NodeDetailsCard } from './NodeDetailsCard';
 import { NodeFormModal } from '@/components/modals/NodeFormModal';
 import { DeleteConfirmModal } from '@/components/modals/DeleteConfirmModal';
+import { ResetConfirmModal } from '@/components/modals/ResetConfirmModal';
 import { useTreeStore } from '@/lib/stores/treeStore';
 import { useInitialDataLoad } from '@/lib/hooks/useInitialLoad';
 import { TreeNode } from '@/schemas';
@@ -21,10 +23,12 @@ import {
   Expand,
   Minimize2,
   RefreshCw,
+  RotateCcw,
 } from 'lucide-react';
 
 export function DecisionTree() {
   const treeRef = useRef<TreeApi<TreeNode> | null>(null);
+  const queryClient = useQueryClient();
 
   const {
     nodes,
@@ -37,6 +41,7 @@ export function DecisionTree() {
     setSelectedNode,
     updateNode,
     moveNode,
+    resetToCSV,
   } = useTreeStore();
 
   const {
@@ -67,6 +72,9 @@ export function DecisionTree() {
     nodeToDelete: null,
   });
 
+  const [isResetting, setIsResetting] = useState(false);
+  const [showResetConfirm, setShowResetConfirm] = useState(false);
+
   const isLoading = storeLoading || queryLoading || !hasHydrated;
   const error = storeError || queryError;
 
@@ -75,6 +83,21 @@ export function DecisionTree() {
     const result = rootNodes
       .map((rootId) => nodes[rootId])
       .filter((node): node is TreeNode => Boolean(node));
+
+    // Add a spacer node at the end to provide space for selection borders
+    if (result.length > 0) {
+      result.push({
+        id: '__spacer__',
+        name: '',
+        type: 'Task' as const,
+        status: 'Backlog' as const,
+        description: '',
+        startDate: '',
+        endDate: '',
+        parentId: null,
+        children: []
+      });
+    }
 
     return result;
   }, [nodes, rootNodes]);
@@ -152,10 +175,40 @@ export function DecisionTree() {
     updateNode(id, { name });
   };
 
-  const handleMove = ({ dragIds, parentId, index }: { dragIds: string[], parentId: string | null, index: number }) => {
+  const handleMove = ({
+    dragIds,
+    parentId,
+    index,
+  }: {
+    dragIds: string[];
+    parentId: string | null;
+    index: number;
+  }) => {
     moveNode(dragIds, parentId, index);
   };
 
+  const handleResetButtonClick = () => {
+    setShowResetConfirm(true);
+  };
+
+  const handleResetToCSV = async () => {
+    setIsResetting(true);
+    try {
+      // Clear localStorage first
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem('tree-storage');
+      }
+
+      // Reset store state
+      resetToCSV();
+
+      // Invalidate and refetch the query
+      await queryClient.invalidateQueries({ queryKey: ['initial-tree-data'] });
+      await refetch();
+    } finally {
+      setIsResetting(false);
+    }
+  };
 
   if (isLoading && totalNodes === 0) {
     return (
@@ -201,7 +254,9 @@ export function DecisionTree() {
         <CardHeader className="pb-3">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <CardTitle className="text-lg sm:text-xl">Decision Tree</CardTitle>
+              <CardTitle className="text-lg sm:text-xl">
+                Decision Tree
+              </CardTitle>
               <p className="text-sm text-gray-600 mt-1">
                 Interactive task management hierarchy
               </p>
@@ -250,6 +305,16 @@ export function DecisionTree() {
                 <Minimize2 className="h-3 w-3 sm:mr-2" />
                 <span className="hidden sm:inline">Collapse All</span>
               </Button>
+              <Button
+                onClick={handleResetButtonClick}
+                variant="outline"
+                size="sm"
+                disabled={isResetting}
+                className="text-orange-600 hover:text-orange-700 hover:bg-orange-50 disabled:opacity-50"
+              >
+                <RotateCcw className="h-3 w-3 sm:mr-2" />
+                <span className="hidden sm:inline">Reset to CSV</span>
+              </Button>
             </div>
 
             {loadResult?.errors && loadResult.errors.length > 0 && (
@@ -276,7 +341,11 @@ export function DecisionTree() {
                 idAccessor="id"
                 openByDefault={false}
                 width="100%"
-                height={typeof window !== 'undefined' && window.innerWidth < 640 ? 400 : TREE_HEIGHT}
+                height={
+                  typeof window !== 'undefined' && window.innerWidth < 640
+                    ? 400
+                    : TREE_HEIGHT
+                }
                 indent={TREE_INDENT}
                 rowHeight={84}
                 overscanCount={TREE_OVERSCAN_COUNT}
@@ -322,7 +391,9 @@ export function DecisionTree() {
       {selectedNode && (
         <NodeDetailsCard
           node={selectedNode}
-          parentNode={selectedNode.parentId ? nodes[selectedNode.parentId] : null}
+          parentNode={
+            selectedNode.parentId ? nodes[selectedNode.parentId] : null
+          }
           onEdit={handleEdit}
           onDelete={handleDelete}
           onAddChild={handleAddChild}
@@ -342,6 +413,13 @@ export function DecisionTree() {
         isOpen={deleteModal.isOpen}
         onClose={closeDeleteModal}
         nodeToDelete={deleteModal.nodeToDelete}
+      />
+
+      <ResetConfirmModal
+        isOpen={showResetConfirm}
+        onClose={() => setShowResetConfirm(false)}
+        onConfirm={handleResetToCSV}
+        isResetting={isResetting}
       />
     </div>
   );

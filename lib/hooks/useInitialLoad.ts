@@ -26,7 +26,11 @@ export const useInitialDataLoad = () => {
 
         // Check if we already have persisted data (only after hydration)
         // Only skip loading if we have actual nodes (more than 0)
-        if (hasHydrated && Object.keys(nodes).length > 0) {
+        // BUT always load if localStorage is empty (indicates a reset)
+        const hasPersistedData = typeof window !== 'undefined' &&
+          localStorage.getItem('tree-storage') !== null;
+
+        if (hasHydrated && Object.keys(nodes).length > 0 && hasPersistedData) {
           const existingNodeCount = Object.keys(nodes).length;
           setLoading(false);
           return {

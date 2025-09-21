@@ -34,6 +34,7 @@ interface TreeState {
   setOperationLoading: (loading: boolean) => void;
   setError: (error: string | null) => void;
   clearData: () => void;
+  resetToCSV: () => void;
 }
 
 const generateId = () => {
@@ -359,6 +360,17 @@ export const useTreeStore = create<TreeState>()(
           state.selectedNodeId = null;
           state.error = null;
           state.lastModified = Date.now();
+        }),
+
+        resetToCSV: () => set((state) => {
+          // Clear all data but keep hydrated state
+          state.nodes = {};
+          state.rootNodes = [];
+          state.expandedNodes = new Set();
+          state.selectedNodeId = null;
+          state.error = null;
+          state.lastModified = Date.now();
+          // Keep hasHydrated = true so query can run
         }),
       })),
       {

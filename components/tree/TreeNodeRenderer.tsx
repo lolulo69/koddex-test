@@ -42,7 +42,6 @@ const getNodeIcon = (type: NodeType, isOpen: boolean) => {
   }
 };
 
-
 interface TreeNodeRendererProps extends NodeRendererProps<TreeNodeData> {
   onAddChild?: (parentId: string) => void;
   onEdit?: (node: TreeNodeData) => void;
@@ -60,6 +59,11 @@ const TreeNodeRendererComponent = ({
   const isSelected = node.isSelected;
   const isOpen = node.isOpen;
   const hasChildren = node.children && node.children.length > 0;
+
+  // Handle spacer node
+  if (node.id === '__spacer__') {
+    return <div style={style} className="h-[10px]" />;
+  }
 
   const handleToggle = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -89,8 +93,8 @@ const TreeNodeRendererComponent = ({
     <div
       style={style}
       className={cn(
-        'cursor-pointer group flex items-center gap-3 p-3 mx-1 my-1 rounded-md hover:bg-gray-50 transition-colors h-[82px]',
-        isSelected && 'bg-blue-50 border-2 border-blue-300 shadow-sm'
+        'cursor-pointer group flex items-center gap-3 p-3 mx-1 my-1 rounded-md hover:bg-gray-50 transition-colors h-[82px] border-2 border-transparent',
+        isSelected && 'bg-blue-50 !border-blue-300'
       )}
       onClick={handleSelect}
       ref={dragHandle}
@@ -129,13 +133,19 @@ const TreeNodeRendererComponent = ({
             {/* Show only status on mobile, both on desktop */}
             <Badge
               variant="outline"
-              className={cn('text-xs px-1.5 py-0.5 sm:px-2 sm:py-1 hidden sm:inline-flex', getTypeColor(node.data.type))}
+              className={cn(
+                'text-xs px-1.5 py-0.5 sm:px-2 sm:py-1 hidden sm:inline-flex',
+                getTypeColor(node.data.type)
+              )}
             >
               {node.data.type}
             </Badge>
             <Badge
               variant="outline"
-              className={cn('text-xs px-1.5 py-0.5 sm:px-2 sm:py-1', getStatusColor(node.data.status))}
+              className={cn(
+                'text-xs px-1.5 py-0.5 sm:px-2 sm:py-1',
+                getStatusColor(node.data.status)
+              )}
             >
               {node.data.status}
             </Badge>

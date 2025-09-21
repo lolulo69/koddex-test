@@ -1,7 +1,7 @@
 'use client';
 
 import { TreeNode } from '@/schemas';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -51,13 +51,13 @@ export function NodeDetailsCard({
   onAddChild,
 }: NodeDetailsCardProps) {
   return (
-    <Card className="w-full shadow-sm border-2">
-      <CardHeader className="pb-4">
-        <div className="flex items-start justify-between">
-          <div className="flex-1 min-w-0">
-            <CardTitle className="text-xl font-semibold text-gray-900 truncate">
+    <Card className="w-full max-w-full shadow-sm border-2 overflow-hidden">
+      <CardHeader className="pb-4 max-w-full overflow-hidden">
+        <div className="flex flex-col md:flex-row items-start justify-between gap-4 w-full">
+          <div className="flex-1 min-w-0 w-full md:w-0 overflow-hidden">
+            <h3 className="text-xl font-semibold text-gray-900 overflow-hidden text-ellipsis whitespace-nowrap max-w-[250px] sm:max-w-[300px] md:max-w-none">
               {node.name}
-            </CardTitle>
+            </h3>
             <div className="flex items-center gap-2 mt-2">
               <Badge className={`${getTypeColor(node.type)} font-medium`}>
                 {node.type}
@@ -68,7 +68,7 @@ export function NodeDetailsCard({
             </div>
           </div>
 
-          <div className="flex items-center gap-2 ml-4">
+          <div className="flex items-center gap-2 flex-shrink-0">
             <Button
               variant="outline"
               size="sm"
